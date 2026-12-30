@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ConsoleForge — Local Console Hub</title>
+<style>
+  :root{--bg:#0e1116;--panel:#161b22;--line:#2a313c;--txt:#e6edf3;--dim:#8b949e;--ok:#3fb950;--bad:#f85149;--accent:#58a6ff;--warn:#d29922}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+  header{padding:22px 28px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+  h1{margin:0;font-size:20px;letter-spacing:.3px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--dim);font-size:12px}
+  main{max-width:1280px;margin:0 auto;padding:24px 28px 60px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+  .card h2{margin:0 0 12px;font-size:14px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim)}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #202630}
+  .row:last-child{border-bottom:0}
+  .pill{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600}
+  .on{background:#12321c;color:var(--ok)} .off{background:#351a1a;color:var(--bad)} .wait{background:#3b2f12;color:var(--warn)}
+  button{background:#21262d;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 11px;font-size:12px;cursor:pointer}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:#1f6feb;border-color:#1f6feb;color:#fff}
+  button.primary:hover{background:#388bfd;color:#fff}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .btns{display:flex;gap:6px;flex-wrap:wrap}
+  .cat-name{font-weight:600} .cat-note{color:var(--dim);font-size:11px;margin-top:2px}
+  input{background:#0d1117;border:1px solid var(--line);border-radius:6px;color:var(--txt);padding:6px 8px;font-size:12px;width:100%}
+  label{display:block;color:var(--dim);font-size:11px;margin:8px 0 3px}
+  pre{background:#0b0e13;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:340px;overflow:auto;font:11px/1.5 Consolas,monospace;white-space:pre-wrap;color:#c9d1d9;margin:0}
+  .log-ok{color:var(--ok)} .log-warn{color:var(--warn)} .log-error{color:var(--bad)}
+  .banner{background:#1c2333;border:1px solid #304060;border-radius:8px;padding:10px 14px;font-size:12px;color:#b9c9e6;margin-bottom:18px}
+  .muted{color:var(--dim);font-size:12px}
+  .full{grid-column:1/-1}
+</style>
+</head>
+<body>
+<header>
+  <div><h1><span>ConsoleForge</span> — Local Console Hub</h1>
+  <div class="sub">PS4 GoldHEN · Xbox One Dev Mode · Original Xbox softmod</div></div>
+  <div class="sub" id="clock"></div>
+</header>
+<main>
+  <div class="banner">
+    <b>Legal &amp; safety:</b> this hub installs open-source homebrew emulators and syncs <b>only your own legally dumped games</b>.
+    It never downloads ROMs, BIOSes, or firmware. Original Xbox EEPROM is backed up automatically before any HDD sync.
+  </div>
+  <div class="grid" id="consoles"></div>
+  <div class="grid" style="margin-top:16px">
+    <section class="card">
+      <h2>Homebrew Catalog (one-click install)</h2>
+      <div id="catalog"></div>
+    </section>
+    <section class="card">
+      <h2>Sync / Maintenance</h2>
+      <div id="maintenance"></div>
+    </section>
+    <section class="card">
+      <h2>Network &amp; Paths</h2>
+      <div id="settings"></div>
+    </section>
+    <section class="card full">
+      <h2>Live Log</h2>
+      <pre id="logs">Connecting...</pre>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let DATA = null, BUSY = new Set();
+
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function pill(ok,label){return `<span class="pill ${ok?'on':'off'}">${ok?'ONLINE':'OFFLINE'}</span> ${esc(label||'')}`}
+function btn(action, data, text, primary=false){
+  const key = action+JSON.stringify(data);
+  return `<button class="${primary?'primary':''}" ${BUSY.has(key)?'disabled':''} onclick='act(${JSON.stringify(action)},${JSON.stringify(data)})'>${esc(text)}</button>`;
+}
+
+function render(){
+  if(!DATA) return;
+  const st = DATA.status;
+  $('consoles').innerHTML = st.consoles.map(c=>{
+    let online, ports, extra='';
+    if(c.console==='ps4'){
+      online = c.rpi_12800 && c.ftp_2121;
+      ports = `RPI :12800 ${c.rpi_12800?'✓':'✗'} · FTP :2121 ${c.ftp_2121?'✓':'✗'}`;
+      extra = `<div class="muted">Keep GoldHEN → Remote Package Install in focus on the TV.</div>`;
+    } else if(c.console==='xbox_one'){
+      online = c.portal_11443;
+      ports = `Device Portal :11443 ${c.portal_11443?'✓':'✗'}`;
+      if(c.retroarch_installed!==undefined) extra = `<div class="muted">Installed apps: ${c.installed_apps} · RetroArch: ${c.retroarch_installed?'yes':'no'}</div>`;
+      else if(c.auth_error) extra = `<div class="muted">Auth: ${esc(c.auth_error.slice(0,90))}</div>`;
+    } else {
+      online = c.ftp_21;
+      ports = `FTP :21 ${c.ftp_21?'✓':'✗'}`;
+      extra = `<div class="muted">EEPROM backup runs before every HDD sync.</div>`;
+    }
+    return `<section class="card">
+      <h2>${esc(c.name)}</h2>
+      <div class="row"><span>${esc(c.ip)}</span>${pill(online)}</div>
+      <div class="muted" style="margin:8px 0">${ports}</div>${extra}
+      <div class="btns" style="margin-top:12px">
+        ${btn('sync',{console:c.console},'Sync ROMs',true)}
+        ${btn('playlists',{console:c.console},'Playlists')}
+        ${c.console==='og_xbox'?btn('backup_eeprom',{},'Backup EEPROM'):''}
+      </div>
+    </section>`;
+  }).join('');
+
+  $('catalog').innerHTML = DATA.catalog.map(e=>`<div class="row" style="align-items:flex-start">
+    <div><div class="cat-name">${esc(e.name)}</div>
+    <div class="cat-note">[${esc(e.console)}] ${esc(e.notes||'')}</div></div>
+    <div class="btns">${btn('install_catalog',{entry_id:e.id},e.local_only?'Install local':'Install',true)}</div>
+  </div>`).join('');
+
+  const lib = st.library;
+  const rows = Object.entries(lib).filter(([,v])=>v.count>0).map(([k,v])=>`${k}: ${v.count} (${v.mb} MB)`).join(' · ');
+  $('maintenance').innerHTML = `
+    <div class="row"><span>Your ROM library</span><b>${esc(st.local_packages?Object.values(st.local_packages).reduce((a,b)=>a+b,0):0)} local packages</b></div>
+    <div class="muted" style="margin:10px 0">${rows||'No ROMs yet — copy your own dumps into the ROMs folder.'}</div>
+    <div class="btns">
+      ${btn('sync',{},'Sync all consoles',true)}
+      ${btn('backup_eeprom',{},'Backup OG Xbox EEPROM')}
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <div class="muted"><b>Local packages waiting</b></div>
+    ${Object.entries(st.local_packages).map(([c,n])=>`<div class="row"><span>${esc(c)}</span><span>${n} file(s)</span></div>`).join('')}
+    <div class="muted" style="margin-top:8px">Drop .pkg into <code>packages\ps4</code>, .appx/.zip into <code>packages\xbox_one</code>, emulator ZIP/folder (with default.xbe) into <code>packages\og_xbox</code>.</div>`;
+
+  const c = DATA.config;
+  $('settings').innerHTML = `
+    <label>PS4 IP (GoldHEN FTP :2121 + RPI :12800)</label><input id="ip_ps4" value="${esc(c.console_ips.ps4)}">
+    <label>Xbox One IP (Dev Mode Device Portal :11443)</label><input id="ip_xbox_one" value="${esc(c.console_ips.xbox_one)}">
+    <label>Original Xbox IP (dashboard FTP :21)</label><input id="ip_og_xbox" value="${esc(c.console_ips.og_xbox)}">
+    <label>Your ROM library folder (Windows path)</label><input id="rom_root" value="${esc(c.rom_root)}">
+    <label>Xbox One ROM USB folder (NTFS, UWP write access)</label><input id="xrom" value="${esc(c.xbox_one_rom_path||'')}">
+    <div class="btns" style="margin-top:12px"><button class="primary" onclick="saveCfg()">Save settings</button></div>
+    <div class="muted" style="margin-top:8px">Xbox Device Portal username/password is set in <code>config.local.json</code>.</div>`;
+
+  const logs = DATA.logs.map(l=>`<span class="log-${l.level.toLowerCase()}">[${esc(l.time)}] [${esc(l.level)}] [${esc(l.source)}] ${esc(l.message)}</span>`).join('\n');
+  $('logs').textContent = logs || '(no log entries yet)';
+}
+
+async function act(action, data){
+  const key = action+JSON.stringify(data);
+  BUSY.add(key); render();
+  try{
+    const r = await fetch('/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})});
+    const j = await r.json();
+    if(j.error) alert(j.error);
+  }catch(e){ alert(e); }
+  setTimeout(()=>{BUSY.delete(key);refresh();},1200);
+}
+async function saveCfg(){
+  const body = {
+    rom_root:$('rom_root').value,
+    ps4:{ip:$('ip_ps4').value},
+    xbox_one:{ip:$('ip_xbox_one').value,rom_path:$('xrom').value},
+    og_xbox:{ip:$('ip_og_xbox').value}
+  };
+  await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  refresh();
+}
+async function refresh(){
+  try{
+    DATA = await (await fetch('/api/status')).json();
+    render();
+  }catch(e){ $('logs').textContent = 'Dashboard unreachable: '+e; }
+}
+$('clock').textContent = new Date().toLocaleString();
+refresh();
+setInterval(refresh,6000);
+</script>
+</body>
+</html>

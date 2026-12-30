@@ -1,0 +1,43 @@
+{
+  "rom_root": "C:\\Users\\Gaming\\ConsoleForge\\ROMs",
+  "packages_dir": "C:\\Users\\Gaming\\ConsoleForge\\packages",
+  "backups_dir": "C:\\Users\\Gaming\\ConsoleForge\\backups",
+  "dashboard_host": "127.0.0.1",
+  "dashboard_port": 8500,
+  "pkg_server_port": 8765,
+  "ps4": {
+    "ip": "192.168.1.20",
+    "ftp_port": 2121,
+    "ftp_user": "anonymous",
+    "ftp_pass": "",
+    "rpi_port": 12800,
+    "retroarch_dir": "/data/retroarch",
+    "m33_dir": "/data/March33/games",
+    "ppsspp_dir": "/download0/ppsspp"
+  },
+  "xbox_one": {
+    "ip": "192.168.1.30",
+    "portal_port": 11443,
+    "user": "devuser",
+    "pass": "changeme",
+    "rom_path": "E:\\Emulation\\ROMs"
+  },
+  "og_xbox": {
+    "ip": "192.168.1.40",
+    "ftp_port": 21,
+    "ftp_user": "xbox",
+    "ftp_pass": "xbox",
+    "drive": "E",
+    "backup_eeprom": true,
+    "emulator_map": {
+      "NES": "Emulators/Nestopia/roms",
+      "SNES": "Emulators/Snes9x/roms",
+      "Genesis": "Emulators/Genplus/roms",
+      "GB": "Emulators/Gameboy/roms",
+      "GBA": "Emulators/GBA/roms",
+      "Arcade": "Emulators/FBA/roms"
+    }
+  },
+  "systems": ["NES", "SNES", "GB", "GBC", "GBA", "N64", "Genesis",
+              "PS1", "PSP", "Arcade", "Dreamcast", "BIOS"]
+}

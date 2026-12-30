@@ -1,0 +1,9 @@
+config.local.json
+logs/
+backups/
+ROMs/
+packages/
+XboxOneUSB/
+__pycache__/
+*.pyc
+*.part
