@@ -127,7 +127,7 @@ function render(){
     <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
     <div class="muted"><b>Local packages waiting</b></div>
     ${Object.entries(st.local_packages).map(([c,n])=>`<div class="row"><span>${esc(c)}</span><span>${n} file(s)</span></div>`).join('')}
-    <div class="muted" style="margin-top:8px">Drop .pkg into <code>packages\ps4</code>, .appx/.zip into <code>packages\xbox_one</code>, emulator ZIP/folder (with default.xbe) into <code>packages\og_xbox</code>.</div>`;
+    <div class="muted" style="margin-top:8px">Drop .pkg into <code>packages/ps4</code>, .appx/.zip into <code>packages/xbox_one</code>, emulator ZIP/folder (with default.xbe) into <code>packages/og_xbox</code>.</div>`;
 
   const c = DATA.config;
   $('settings').innerHTML = `
@@ -165,7 +165,9 @@ async function saveCfg(){
 }
 async function refresh(){
   try{
-    DATA = await (await fetch('/api/status')).json();
+    const r = await fetch('/api/status');
+    if(!r.ok){ $('logs').textContent = 'Status error '+r.status+': '+(await r.text()); return; }
+    DATA = await r.json();
     render();
   }catch(e){ $('logs').textContent = 'Dashboard unreachable: '+e; }
 }
