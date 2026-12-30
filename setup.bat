@@ -1,5 +1,5 @@
 @echo off
-echo === ConsoleForge setup ===
+echo === ConsoleForge setup (v1.1) ===
 where python >nul 2>nul
 if errorlevel 1 (
   echo Python 3 is required. Install from https://www.python.org/downloads/ and check "Add Python to PATH".
