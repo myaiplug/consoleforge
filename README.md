@@ -12,10 +12,18 @@ Zero pip installs: Python 3.10+ standard library only. Local web dashboard (`127
 
 ## Quick start (Windows)
 
-1. Clone or download this repo to `C:\ConsoleForge` (or anywhere), then double-click **`setup.bat`**.
+1. Clone or download this repo to `C:\ConsoleForge` (or anywhere), then run **`.\setup.bat`** (in PowerShell 5.1, prefix local scripts with `.\`, or double-click the file in Explorer).
    It creates `config.local.json` and your `ROMs\`, `packages\`, `backups\` folders.
 2. Edit `config.local.json` with your three console IPs and Xbox Device Portal username/password — or set the IPs right in the dashboard's **Network & Paths** panel (the Xbox password is edited in `config.local.json`).
-3. Double-click **`start.bat`** and open **http://127.0.0.1:8500**.
+3. Run **`.\start.bat`** and open **http://127.0.0.1:8500**.
+
+Fresh clone in **PowerShell 5.1** (no `&&` operator):
+
+```powershell
+git clone https://github.com/myaiplug/consoleforge.git
+cd consoleforge
+.\setup.bat
+```
 
 CLI equivalents:
 
