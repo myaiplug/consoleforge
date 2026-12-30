@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import http.server
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +13,7 @@ from core.config import BASE_DIR
 
 HTML_FILE = BASE_DIR / "web" / "index.html"
 _pkg_server: ps4.PackageServer | None = None
+_status_cache: dict[str, Any] = {"time": 0.0, "data": None}
 
 
 def _payload(cfg: dict[str, Any]) -> dict[str, Any]:
@@ -84,7 +86,12 @@ def run_server(cfg: dict[str, Any]) -> int:
                     self.end_headers()
                     self.wfile.write(body)
                 elif path == "/api/status":
-                    self._json(_payload(cfg))
+                    if _status_cache["data"] is None or time.time() - _status_cache["time"] > 4:
+                        _status_cache["data"] = _payload(cfg)
+                        _status_cache["time"] = time.time()
+                    self._json(_status_cache["data"])
+                elif path == "/api/health":
+                    self._json({"ok": True})
                 elif path == "/api/jobs":
                     self._json({"jobs": jobs.all_jobs()[-20:], "logs": log.recent()[-120:]})
                 elif path == "/api/packages":
@@ -104,6 +111,7 @@ def run_server(cfg: dict[str, Any]) -> int:
                 if path == "/api/job":
                     name = f"{data.get('action')}:{data.get('console', data.get('entry_id', ''))}"
                     job_id = jobs.start(name, lambda: _run_action(cfg, data["action"], data, _pkg_server))
+                    _status_cache["time"] = 0.0
                     self._json({"job_id": job_id})
                 elif path == "/api/config":
                     merged = json.loads(json.dumps(cfg))
@@ -119,6 +127,7 @@ def run_server(cfg: dict[str, Any]) -> int:
                     cfg.update(merged)
                     if _pkg_server is not None:
                         _pkg_server.allowed_ip = merged["ps4"]["ip"]
+                    _status_cache["time"] = 0.0
                     self._json({"saved": True})
                 else:
                     self.send_error(404)

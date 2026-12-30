@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ConsoleForge — Local Console Hub</title>
+<link rel="icon" href="data:,">
 <style>
   :root{--bg:#0e1116;--panel:#161b22;--line:#2a313c;--txt:#e6edf3;--dim:#8b949e;--ok:#3fb950;--bad:#f85149;--accent:#58a6ff;--warn:#d29922}
   *{box-sizing:border-box}
@@ -47,23 +48,23 @@
     <b>Legal &amp; safety:</b> this hub installs open-source homebrew emulators and syncs <b>only your own legally dumped games</b>.
     It never downloads ROMs, BIOSes, or firmware. Original Xbox EEPROM is backed up automatically before any HDD sync.
   </div>
-  <div class="grid" id="consoles"></div>
+  <div class="grid" id="consoles"><section class="card"><div class="muted">Checking consoles… (first check takes ~3–5 seconds)</div></section></div>
   <div class="grid" style="margin-top:16px">
     <section class="card">
       <h2>Homebrew Catalog (one-click install)</h2>
-      <div id="catalog"></div>
+      <div id="catalog" class="muted">Loading…</div>
     </section>
     <section class="card">
       <h2>Sync / Maintenance</h2>
-      <div id="maintenance"></div>
+      <div id="maintenance" class="muted">Loading…</div>
     </section>
     <section class="card">
       <h2>Network &amp; Paths</h2>
-      <div id="settings"></div>
+      <div id="settings" class="muted">Loading…</div>
     </section>
     <section class="card full">
       <h2>Live Log</h2>
-      <pre id="logs">Connecting...</pre>
+      <pre id="logs">Connecting to local hub… (checking console IPs, may take a few seconds)</pre>
     </section>
   </div>
 </main>
