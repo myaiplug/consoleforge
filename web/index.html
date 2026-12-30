@@ -141,7 +141,7 @@ function render(){
     <div class="muted" style="margin-top:8px">Xbox Device Portal username/password is set in <code>config.local.json</code>.</div>`;
 
   const logs = DATA.logs.map(l=>`<span class="log-${l.level.toLowerCase()}">[${esc(l.time)}] [${esc(l.level)}] [${esc(l.source)}] ${esc(l.message)}</span>`).join('\n');
-  $('logs').textContent = logs || '(no log entries yet)';
+  $('logs').innerHTML = logs || '(no log entries yet)';
 }
 
 async function act(action, data){
